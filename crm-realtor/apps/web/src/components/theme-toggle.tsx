@@ -1,48 +1,39 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { BookOpen, Monitor, Moon, MoonStar, Sun } from 'lucide-react';
+import { Check, Monitor, Moon, Palette, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
-  DropdownMenuCheck,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useTheme, type Theme } from '@/components/theme-provider';
+import { MODES, THEMES, useTheme, type Mode, type Theme } from '@/components/theme-provider';
 
 /**
- * 5 опций темы — в стиле iPhone Display & Brightness:
- *  - light    ☀ — стандартная светлая
- *  - dark     ☾ — стандартная тёмная
- *  - sepia    📖 — тёплая кремовая (как iBooks Reader)
- *  - midnight 🌑 — глубокий чёрный для OLED-экранов
- *  - system   💻 — следовать настройке устройства
+ * Две группы вместо одного списка: сверху характер оформления, снизу светлое
+ * или тёмное исполнение. Тёмный режим есть у каждой темы, поэтому выбирать
+ * между «Сепией» и «Тёмной» больше не приходится.
  */
-const OPTIONS: { value: Theme; labelKey: string; Icon: React.ComponentType<{ className?: string }> }[] = [
-  { value: 'light', labelKey: 'light', Icon: Sun },
-  { value: 'dark', labelKey: 'dark', Icon: Moon },
-  { value: 'sepia', labelKey: 'sepia', Icon: BookOpen },
-  { value: 'midnight', labelKey: 'midnight', Icon: MoonStar },
-  { value: 'system', labelKey: 'system', Icon: Monitor },
-];
+const SWATCH: Record<Theme, readonly [string, string, string]> = {
+  atlas: ['#121A24', '#F5F7FA', '#235F91'],
+  sepia: ['#F2EDE3', '#F9F6F0', '#A6541D'],
+  venza: ['#F7F4EC', '#FFFEFB', '#344A39'],
+};
+
+const MODE_ICON: Record<Mode, React.ComponentType<{ className?: string }>> = {
+  light: Sun,
+  dark: Moon,
+  system: Monitor,
+};
 
 export function ThemeToggle() {
   const t = useTranslations('theme');
-  const { theme, resolvedTheme, setTheme } = useTheme();
-
-  // Иконка в кнопке: визуально отражает текущее разрешённое значение
-  const ActiveIcon =
-    resolvedTheme === 'midnight'
-      ? MoonStar
-      : resolvedTheme === 'sepia'
-        ? BookOpen
-        : resolvedTheme === 'dark'
-          ? Moon
-          : Sun;
+  const { theme, mode, resolvedTheme, setTheme, setMode } = useTheme();
+  const ActiveIcon = resolvedTheme === 'dark' ? Moon : theme === 'atlas' ? Sun : Palette;
 
   return (
     <DropdownMenu>
@@ -51,16 +42,35 @@ export function ThemeToggle() {
           <ActiveIcon className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[200px]">
+      <DropdownMenuContent align="end" className="min-w-[220px]">
         <DropdownMenuLabel>{t('title')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {OPTIONS.map(({ value, labelKey, Icon }) => (
+        {THEMES.map((value) => (
           <DropdownMenuItem key={value} onSelect={() => setTheme(value)}>
-            <Icon className="h-4 w-4 mr-2 text-muted-foreground" />
-            <span className="flex-1">{t(labelKey)}</span>
-            {theme === value && <DropdownMenuCheck className="h-4 w-4 text-primary" />}
+            <span
+              aria-hidden
+              className="mr-2 grid h-4 w-4 shrink-0 grid-cols-2 overflow-hidden rounded-[5px] border border-border"
+            >
+              <span style={{ background: SWATCH[value][0] }} />
+              <span style={{ background: SWATCH[value][2] }} />
+              <span className="col-span-2" style={{ background: SWATCH[value][1] }} />
+            </span>
+            <span className="flex-1">{t(value)}</span>
+            {theme === value && <Check className="h-4 w-4 text-primary" />}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t('modeTitle')}</DropdownMenuLabel>
+        {MODES.map((value) => {
+          const Icon = MODE_ICON[value];
+          return (
+            <DropdownMenuItem key={value} onSelect={() => setMode(value)}>
+              <Icon className="mr-2 h-4 w-4 text-muted-foreground" />
+              <span className="flex-1">{t(value)}</span>
+              {mode === value && <Check className="h-4 w-4 text-primary" />}
+            </DropdownMenuItem>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

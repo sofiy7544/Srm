@@ -660,8 +660,10 @@
     "light": "Светлая",
     "dark": "Тёмная",
     "sepia": "Сепия",
-    "midnight": "Полночь",
-    "system": "Как в системе"
+    "system": "Как в системе",
+    "atlas": "ATLAS",
+    "venza": "Venza",
+    "modeTitle": "Оформление"
   },
   "admin": {
     "title": "Админ-панель",

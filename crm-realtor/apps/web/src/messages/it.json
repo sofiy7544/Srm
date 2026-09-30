@@ -654,8 +654,10 @@
     "light": "Chiaro",
     "dark": "Scuro",
     "sepia": "Seppia",
-    "midnight": "Mezzanotte",
-    "system": "Sistema"
+    "system": "Sistema",
+    "atlas": "ATLAS",
+    "venza": "Venza",
+    "modeTitle": "Aspetto"
   },
   "admin": {
     "title": "Pannello admin",

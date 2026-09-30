@@ -1,15 +1,53 @@
 import type { Config } from 'tailwindcss';
 import tailwindcssAnimate from 'tailwindcss-animate';
+import { themeExtend } from './tailwind.theme-extend';
 
+/**
+ * Цвета, радиусы, тени и тайминги берутся из CSS-переменных темы
+ * (`src/app/themes.css`) через `themeExtend`. Собственных значений здесь
+ * остаётся минимум: то, что от темы не зависит (шкала шрифтов, safe-area,
+ * размер цели под палец). Захардкоженные hex ушли — иначе тёмные варианты
+ * ATLAS, «Сепии» и Venza красились бы одним цветом.
+ */
 const config: Config = {
   darkMode: ['class'],
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     container: { center: true, padding: '1rem' },
     extend: {
+      ...themeExtend,
+
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        ...themeExtend.fontFamily,
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
       },
+
+      colors: {
+        ...themeExtend.colors,
+        primary: {
+          ...themeExtend.colors.primary,
+          // Фирменная шкала логотипа: к теме не привязана, остаётся как была.
+          50: '#EFF6FF',
+          100: '#DBEAFE',
+          500: '#3B82F6',
+          600: '#2563EB',
+          700: '#1D4ED8',
+        },
+      },
+
+      boxShadow: {
+        ...themeExtend.boxShadow,
+        glow: 'var(--shadow-glow, 0 0 0 4px hsl(var(--primary) / 0.12))',
+        'glow-strong': '0 0 0 6px hsl(var(--primary) / 0.18), 0 8px 24px hsl(var(--primary) / 0.22)',
+      },
+
+      animation: {
+        ...themeExtend.animation,
+        'fade-in': 'fade-in 200ms ease-out',
+        'slide-up': 'slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'scale-in': 'scale-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+
       // Letter-spacing — семантически: heading→tight2, body→tightish, eyebrow→wider.
       letterSpacing: {
         tightish: '-0.011em', // body / paragraph
@@ -21,43 +59,6 @@ const config: Config = {
       fontSize: {
         '2xs': ['0.6875rem', { lineHeight: '1rem', letterSpacing: '-0.005em' }], // 11px
         '3xs': ['0.625rem',  { lineHeight: '0.875rem', letterSpacing: '0' }],    // 10px (микро-чипы, бейджи)
-      },
-      colors: {
-        background: 'hsl(var(--background))',
-        surface: 'hsl(var(--surface))',
-        foreground: 'hsl(var(--foreground))',
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))',
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          500: '#3B82F6',
-          600: '#2563EB',
-          700: '#1D4ED8',
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))',
-        },
-        muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        success: '#22C55E',
-        warning: '#F59E0B',
-        danger: '#EF4444',
-      },
-      borderRadius: {
-        xl: '0.875rem',
-        '2xl': '1.125rem',
-        '3xl': '1.5rem',
-      },
-      boxShadow: {
-        soft: '0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.05)',
-        card: '0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.05)',
-        lift: '0 4px 8px rgba(16, 24, 40, 0.04), 0 12px 32px rgba(16, 24, 40, 0.10)',
-        glow: '0 0 0 4px rgba(37, 99, 235, 0.10)',
-        'glow-strong': '0 0 0 6px rgba(37, 99, 235, 0.15), 0 8px 24px rgba(37, 99, 235, 0.20)',
       },
       backdropBlur: { xs: '2px' },
       // mobile safe-area-aware bottom padding: bottom-nav + zazor + iOS notch
@@ -76,11 +77,6 @@ const config: Config = {
       },
       minWidth: {
         touch: '44px',
-      },
-      animation: {
-        'fade-in': 'fade-in 200ms ease-out',
-        'slide-up': 'slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1)',
-        'scale-in': 'scale-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
       keyframes: {
         'fade-in': { '0%': { opacity: '0' }, '100%': { opacity: '1' } },

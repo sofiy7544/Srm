@@ -341,3 +341,156 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Слой дизайна: типографика, поверхности, отклик на нажатие, переходы.
+   Перенесён из превью (CRM-Redesign-Venza-ATLAS/01_preview), файл src/styles/app.css.
+   Подключается в layout.tsx после globals.css и themes.css.
+   Кинематика экрана входа сюда не входит — она переносится вместе с самим экраном.
+   ========================================================================== */
+@layer base {
+  * { border-color: hsl(var(--border)); }
+  html, body { overflow-x: clip; overscroll-behavior-x: none; background: hsl(var(--background)); }
+  /* iOS Safari: нижняя панель адреса перекрывает низ страницы.
+     Используем динамическую высоту и безопасные отступы, а не 100vh. */
+  html { height: 100%; }
+  body { min-height: 100svh; min-height: 100dvh; }
+  body { touch-action: pan-y pinch-zoom; }            /* горизонтальный «резиновый» отскок страницы отключён */
+  .no-scrollbar, [data-hscroll] { touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+  /* Край листаемого ряда растворяется — видно, что там продолжение.
+     Сторону включает lib/use-hscroll.ts, и только когда листать действительно есть что. */
+  [data-fade] { --hf: 36px; }
+  [data-fade='right'] {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - var(--hf)), transparent 100%);
+            mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - var(--hf)), transparent 100%);
+  }
+  [data-fade='left'] {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--hf), #000 100%);
+            mask-image: linear-gradient(90deg, transparent 0, #000 var(--hf), #000 100%);
+  }
+  /* Ползунок под рядом: дорожка и бегунок шириной в видимую долю ряда.
+     Появляется только когда есть что листать — атрибут ставит lib/use-hscroll.ts. */
+  [data-hscroll-wrap] { position: relative; --hs-track: 1cm; }
+  [data-hscroll-wrap][data-scrollbar]::after {
+    content: ''; position: absolute; bottom: 0; left: calc(50% - var(--hs-track) / 2);
+    width: var(--hs-track); height: 3px;
+    border-radius: 999px; background: hsl(var(--foreground) / 0.1);
+  }
+  [data-hscroll-wrap][data-scrollbar]::before {
+    content: ''; position: absolute; bottom: 0; height: 3px; z-index: 1;
+    left: calc(50% - var(--hs-track) / 2 + var(--hs-x, 0) * var(--hs-track));
+    width: max(7px, var(--hs-w, 0.3) * var(--hs-track));
+    border-radius: 999px; background: hsl(var(--foreground) / 0.36);
+  }
+  [data-fade='both'] {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--hf), #000 calc(100% - var(--hf)), transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0, #000 var(--hf), #000 calc(100% - var(--hf)), transparent 100%);
+  }
+  @supports (-webkit-touch-callout: none) { body { -webkit-overflow-scrolling: touch; } }
+  input[type='time'], input[type='date'], input[type='datetime-local'], input[type='month'] {
+    -webkit-appearance: none; appearance: none; display: block; min-width: 0 !important; max-width: 100% !important; width: 100%; text-align: left;
+  }
+  input::-webkit-date-and-time-value { text-align: left; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; }
+  body { background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: var(--font-sans); letter-spacing: -0.006em; overscroll-behavior-y: none; }
+  :root[data-family='atlas'] body { font-size: 15px; letter-spacing: -0.008em; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid hsl(var(--ring) / .55); outline-offset: 2px; }
+  ::selection { background: hsl(var(--primary) / .18); }
+  input, textarea, select { font: inherit; }
+  svg.lucide { stroke-width: 1.75; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px) { input, textarea, select { font-size: 16px; } }
+}
+
+@layer components {
+  /* ---------- Типографика ---------- */
+  .t-hero { font-family: var(--font-display); font-size: 34px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; }
+  .t-h1 { font-family: var(--font-display); font-size: 30px; line-height: 34px; font-weight: 600; letter-spacing: -0.018em; }
+  .t-h2 { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.012em; }
+  .t-h3 { font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -0.012em; }
+  .t-caption { font-size: 13px; line-height: 18px; color: hsl(var(--muted-foreground)); }
+  /* 12px — нижняя граница для читаемого текста; 11px давало сообщения ниже нормы на телефоне. */
+  .t-micro { font-size: 12px; line-height: 16px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+  .t-num { font-family: var(--font-display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.02em; }
+
+  :root[data-family='atlas'] .t-hero { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.024em; }
+  :root[data-family='atlas'] .t-h1 { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.022em; }
+  :root[data-family='atlas'] .t-h2 { font-size: 17px; line-height: 24px; font-weight: 650; letter-spacing: -0.015em; }
+  :root[data-family='atlas'] .t-h3 { font-size: 15px; line-height: 21px; }
+  :root[data-family='atlas'] .t-caption { font-size: 12.5px; line-height: 17px; }
+  :root[data-family='atlas'] .t-num { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.03em; }
+  :root[data-family='classic'] .t-num { font-weight: 700; }
+
+  /* ---------- Поверхности: контент — solid, контролы — material ---------- */
+  .surface { position: relative; background: hsl(var(--surface)); border: 1px solid hsl(var(--border) / .8); border-radius: var(--radius-card); box-shadow: var(--shadow-soft, var(--shadow-card)); }
+  :root[data-family='venza'] .surface { border-color: hsl(var(--border) / .7); }
+  :root[data-family='atlas'] .surface { box-shadow: var(--shadow-soft); }
+  .surface-quiet { background: hsl(var(--surface-2)); border-radius: var(--radius-card); }
+  .material { background: var(--glass-strong-bg, hsl(var(--surface) / .9)); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); }
+  @supports not (backdrop-filter: blur(1px)) { .material { background: hsl(var(--surface)); } }
+
+  /* Тактильный отклик: только для интерактивных карточек/строк */
+  .pressable { transition: transform var(--motion-tap) var(--ease-standard), background-color var(--motion-row) var(--ease-standard), box-shadow var(--motion-row) var(--ease-standard); }
+  .pressable:active { transform: scale(.985); }
+  @media (hover: hover) { .pressable:hover { background-color: hsl(var(--surface-2) / .55); } }
+  :root[data-family='atlas'] .pressable:active { transform: scale(.995); }
+
+  .row-divider > * + * { border-top: 1px solid hsl(var(--border) / .75); }
+
+  /* ---------- Skeleton: тихий, низкоконтрастный ---------- */
+  .skeleton { position: relative; overflow: hidden; background: hsl(var(--muted)); border-radius: 8px; }
+  .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--surface) / .55), transparent);
+    animation: sk-shimmer var(--motion-skeleton) ease-in-out infinite; }
+  @keyframes sk-shimmer { to { transform: translateX(100%); } }
+
+  /* ---------- Переходы страниц ---------- */
+  .page-forward { animation: crm-page-enter var(--motion-page) var(--ease-emphasized) both; }
+  .page-back { animation: page-back var(--motion-page) var(--ease-emphasized) both; }
+  .page-fade { animation: page-fade calc(var(--motion-page) * .8) var(--ease-standard) both; }
+  @keyframes page-back { from { opacity: var(--page-enter-opacity); transform: translate3d(calc(var(--page-enter-x) * -1), 0, 0); } to { opacity: 1; transform: none; } }
+  @keyframes page-fade { from { opacity: .0; } to { opacity: 1; } }
+  :root[data-family='atlas'] .page-forward, :root[data-family='atlas'] .page-back { animation-name: crm-page-enter; }
+
+  /* Короткий стаггер первого содержимого (только Today после логина) */
+  .stagger > * { animation: stagger-in 360ms var(--ease-emphasized) both; }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; } .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; } .stagger > *:nth-child(n+5) { animation-delay: 160ms; }
+  @keyframes stagger-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Тосты ---------- */
+  .toast-in { animation: toast-in var(--motion-toast-in) var(--ease-emphasized) both; }
+  .toast-out { animation: toast-out var(--motion-toast-out) var(--ease-exit) both; }
+  @keyframes toast-in { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes toast-out { to { opacity: 0; transform: translate3d(0, 6px, 0) scale(.98); } }
+
+  /* ---------- Чекбокс задачи: сдержанный переход ---------- */
+  .check-draw path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 220ms var(--ease-emphasized) 40ms; }
+  [data-checked='true'] .check-draw path { stroke-dashoffset: 0; }
+
+  /* ---------- DnD канбан: подъём / цель / посадка ---------- */
+  .drag-lift { box-shadow: var(--shadow-lift) !important; transform: rotate(-1.2deg) scale(1.02); opacity: .96; }
+  .drop-target { outline: 2px dashed hsl(var(--primary) / .45); outline-offset: -6px; background: hsl(var(--primary-soft) / .6) !important; }
+  .settle { animation: settle 180ms var(--ease-emphasized) both; }
+  @keyframes settle { from { transform: scale(1.02); box-shadow: var(--shadow-lift); } to { transform: none; } }
+
+  /* Счётчики: сдержанный подсчёт (Venza) */
+  .count-in { animation: count-in var(--motion-counter, 420ms) var(--ease-emphasized) both; }
+  @keyframes count-in { from { opacity: 0; transform: translate3d(0, 30%, 0); } to { opacity: 1; transform: none; } }
+
+  .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+  .safe-top { padding-top: env(safe-area-inset-top); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable:active { transform: none; }
+  .skeleton::after { animation: none; opacity: .0; }
+  /* Переход между страницами — горизонтальный сдвиг: именно такое движение
+     вызывает укачивание, поэтому здесь остаётся только проявление. */
+  .page-forward, .page-back, .page-fade { animation: page-fade 120ms linear both; }
+  .stagger > * { animation: page-fade 120ms linear both; animation-delay: 0ms !important; }
+  .drag-lift { transform: none; }
+  .settle, .count-in { animation: none; }
+  .toast-in, .toast-out { animation-duration: 120ms; }
+}

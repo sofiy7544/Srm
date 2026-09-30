@@ -11,10 +11,8 @@ import { Toaster as SonnerToaster } from 'sonner';
 import { useTheme } from '@/components/theme-provider';
 
 export function Toaster() {
-  // Map the repo's 4 resolved themes onto Sonner's 3 (sepia → light, midnight → dark).
-  const resolved = useTheme().resolvedTheme;
-  const sonnerTheme: 'light' | 'dark' =
-    resolved === 'dark' || resolved === 'midnight' ? 'dark' : 'light';
+  // Режим уже разрешён провайдером в light или dark — Sonner понимает ровно это.
+  const sonnerTheme = useTheme().resolvedTheme;
   return (
     <SonnerToaster
       theme={sonnerTheme}

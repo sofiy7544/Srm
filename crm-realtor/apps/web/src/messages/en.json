@@ -660,8 +660,10 @@
     "light": "Light",
     "dark": "Dark",
     "sepia": "Sepia",
-    "midnight": "Midnight",
-    "system": "System"
+    "system": "System",
+    "atlas": "ATLAS",
+    "venza": "Venza",
+    "modeTitle": "Appearance"
   },
   "admin": {
     "title": "Admin panel",
