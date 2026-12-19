@@ -84,6 +84,17 @@ export class UsersService {
     return user;
   }
 
+  // SECURITY (IDOR fix): actor-scoped single-user lookup. Enforces the same
+  // visibility as list(): self, admins (all), managers (their reports).
+  // Prevents any authenticated user from reading an arbitrary user's PII by id.
+  async findByIdFor(actor: { id: string; role: UserRole }, id: string) {
+    const user = await this.findById(id);
+    if (!canActOnUser(actor, { id: user.id, managerId: user.managerId ?? null })) {
+      throw new ForbiddenException('You cannot view this user');
+    }
+    return user;
+  }
+
   async touchLastLogin(id: string): Promise<void> {
     await this.prisma.user.update({
       where: { id },

@@ -61,8 +61,8 @@ export class UsersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.users.findById(id);
+  findOne(@CurrentUser() user: CurrentUserPayload, @Param('id') id: string) {
+    return this.users.findByIdFor({ id: user.userId, role: user.role }, id);
   }
 
   @Get(':id/activity')
