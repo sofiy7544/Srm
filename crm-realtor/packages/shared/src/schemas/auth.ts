@@ -12,7 +12,10 @@ export const registerSchema = z.object({
   password: z.string().min(8).max(128),
   fullName: z.string().min(2).max(120),
   phone: z.string().min(6).max(32).optional(),
-  role: z.nativeEnum(UserRole).default(UserRole.REALTOR),
+  // SECURITY: self-registration must NOT accept a client-supplied role.
+  // Allowing it let any anonymous caller register as ADMIN. Role is now
+  // assigned server-side (least privilege) and only changed via the
+  // ADMIN-guarded user-management / invitation flow (see inviteUserSchema).
   locale: z.nativeEnum(Locale).default(Locale.UK),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;

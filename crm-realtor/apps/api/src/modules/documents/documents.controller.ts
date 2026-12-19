@@ -31,11 +31,12 @@ export class DocumentsController {
 
   @Get()
   async list(
+    @CurrentUser() user: CurrentUserPayload,
     @Query('clientId') clientId?: string,
     @Query('dealId') dealId?: string,
     @Query('propertyId') propertyId?: string,
   ) {
-    const docs = await this.documents.list({ clientId, dealId, propertyId });
+    const docs = await this.documents.list(user, { clientId, dealId, propertyId });
     return Promise.all(
       docs.map(async (d) => ({
         ...d,

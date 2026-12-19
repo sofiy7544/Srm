@@ -24,8 +24,13 @@ async function bootstrap() {
   const port = Number(process.env.PORT ?? config.get<number>('API_PORT', 3001));
   const webOrigin = config.get<string>('WEB_ORIGIN');
 
+  // SECURITY: in production we must NOT reflect arbitrary origins while
+  // credentials:true (that lets any site make authenticated cross-origin
+  // requests for a logged-in user). Require an explicit allow-list.
   if (isProd && !webOrigin) {
-    Logger.warn('WEB_ORIGIN not set — CORS will allow all origins. Set WEB_ORIGIN in production.', 'Bootstrap');
+    throw new Error(
+      'WEB_ORIGIN must be set in production: refusing to start with credentialed CORS that reflects arbitrary origins.',
+    );
   }
 
   // Security headers
@@ -74,27 +79,36 @@ async function bootstrap() {
   // maps Prisma errors to sensible HTTP statuses, logs everything server-side.
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  // Бутстрап админа: гарантируем, что учётка admin существует, активна и имеет
-  // известный пароль. upsert по email с обновлением passwordHash/role/isActive —
-  // чтобы вход admin@crm.local / admin12345 работал даже если запись была
-  // создана ранее с другим паролем. ВАЖНО: смените пароль после первого входа.
+  // Бутстрап админа — ТОЛЬКО создание первой учётки, если её ещё нет.
+  // SECURITY:
+  //  - в production обязателен INITIAL_ADMIN_PASSWORD (иначе fail-fast); нет
+  //    вшитого дефолтного пароля admin12345;
+  //  - пароль/роль задаются лишь при СОЗДАНИИ. Существующую учётку не трогаем,
+  //    чтобы не перезатирать сменённый оператором пароль при каждом рестарте.
   try {
     const prisma = app.get(PrismaService);
     const email = process.env.INITIAL_ADMIN_EMAIL ?? 'admin@crm.local';
-    const password = process.env.INITIAL_ADMIN_PASSWORD ?? 'admin12345';
-    const passwordHash = await argon2.hash(password);
-    await prisma.user.upsert({
-      where: { email },
-      update: { passwordHash, role: UserRole.ADMIN, isActive: true },
-      create: {
-        email,
-        passwordHash,
-        fullName: process.env.INITIAL_ADMIN_NAME ?? 'Admin',
-        role: UserRole.ADMIN,
-      },
-    });
-    Logger.warn(`Админ готов: ${email} (пароль выставлен из env — смените после входа)`, 'Bootstrap');
+    const password = process.env.INITIAL_ADMIN_PASSWORD;
+    if (isProd && !password) {
+      throw new Error('INITIAL_ADMIN_PASSWORD must be set in production to seed the admin account.');
+    }
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (!existing) {
+      const passwordHash = await argon2.hash(password ?? 'admin12345'); // fallback только для dev
+      await prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          fullName: process.env.INITIAL_ADMIN_NAME ?? 'Admin',
+          role: UserRole.ADMIN,
+        },
+      });
+      Logger.warn(`Админ создан: ${email} — смените пароль после первого входа`, 'Bootstrap');
+    } else {
+      Logger.log(`Админ уже существует: ${email} (пароль/роль не изменяются при старте)`, 'Bootstrap');
+    }
   } catch (e) {
+    if (isProd) throw e; // в проде отсутствие пароля админа — причина не стартовать
     Logger.error(`Не удалось обеспечить админа: ${(e as Error).message}`, 'Bootstrap');
   }
 
