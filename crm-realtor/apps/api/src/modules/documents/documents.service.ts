@@ -2,16 +2,38 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { DocumentType, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { CurrentUserPayload } from '../auth/current-user.decorator';
+import { getAccessibleUserIds } from '../../common/rbac';
 
 @Injectable()
 export class DocumentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  list(filter: { clientId?: string; dealId?: string; propertyId?: string }) {
+  async list(
+    actor: CurrentUserPayload,
+    filter: { clientId?: string; dealId?: string; propertyId?: string },
+  ) {
     const where: Prisma.DocumentWhereInput = {};
     if (filter.clientId) where.clientId = filter.clientId;
     if (filter.dealId) where.dealId = filter.dealId;
     if (filter.propertyId) where.propertyId = filter.propertyId;
+
+    // SECURITY (IDOR fix): a non-admin may only see documents they uploaded
+    // or that belong to a client/property/deal owned by an accessible user
+    // (self, or — for managers — their direct reports). ADMIN sees all.
+    const accessibleIds = await getAccessibleUserIds(this.prisma, {
+      id: actor.userId,
+      role: actor.role,
+    });
+    if (accessibleIds !== null) {
+      where.OR = [
+        { uploadedById: { in: accessibleIds } },
+        { client: { assignedUserId: { in: accessibleIds } } },
+        { property: { ownerUserId: { in: accessibleIds } } },
+        { deal: { client: { assignedUserId: { in: accessibleIds } } } },
+        { deal: { property: { ownerUserId: { in: accessibleIds } } } },
+      ];
+    }
+
     return this.prisma.document.findMany({
       where,
       include: { uploadedBy: { select: { id: true, fullName: true } } },

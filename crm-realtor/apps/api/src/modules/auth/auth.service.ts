@@ -61,7 +61,6 @@ export class AuthService {
     password: string;
     fullName: string;
     phone?: string;
-    role?: UserRole;
     locale?: Locale;
   }) {
     const exists = await this.prisma.user.findUnique({ where: { email: input.email } });
@@ -75,7 +74,9 @@ export class AuthService {
         passwordHash,
         fullName: input.fullName,
         phone: input.phone,
-        role: input.role ?? UserRole.REALTOR,
+        // SECURITY: never honour a caller-supplied role on self-registration.
+        // Force the least-privileged role; elevation only via admin/invite flow.
+        role: UserRole.REALTOR,
         locale: input.locale ?? Locale.ru,
       },
     });
